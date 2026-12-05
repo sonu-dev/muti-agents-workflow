@@ -47,3 +47,117 @@ Certainly! Here are the requirements for creating a program in Rust to determine
 These requirements will help you create a robust and efficient program in Rust for checking prime numbers.
 
 ---
+
+
+## Run
+
+Certainly! Here are the requirements for creating a REST endpoint in a .NET Web API to get the current weather of an asked city:
+
+### Requirements
+
+1. **Environment Setup**
+   - .NET SDK version 6.0 or higher.
+   - Visual Studio 2019 or later, or a .NET CLI environment.
+
+2. **Project Setup**
+   - Create a new .NET Web API project using the .NET CLI or Visual Studio.
+   - Add necessary packages (e.g., `Microsoft.AspNetCore.Mvc` for basic API functionality).
+
+3. **Weather Data Source**
+   - Integrate with a weather API provider (e.g., OpenWeatherMap, WeatherAPI, or any other free or paid service that provides current weather data).
+
+4. **Endpoint Definition**
+   - Define a RESTful GET endpoint to fetch the current weather data for a specified city.
+     - Endpoint URL: `GET /api/weather/current/{cityName}`
+     - Example: `GET /api/weather/current/New York`
+
+5. **Request Parameters**
+   - `cityName`: The name of the city for which the weather is being requested (e.g., "New York", "London").
+
+6. **Response Model**
+   - Define a model to represent the response data from the weather API.
+     - Example Model:
+       ```csharp
+       public class WeatherResponse
+       {
+           public string City { get; set; }
+           public string Temperature { get; set; }
+           public string Description { get; set; }
+           public string WindSpeed { get; set; }
+           public string Humidity { get; set; }
+           // Add more properties as needed
+       }
+       ```
+
+7. **Service Layer**
+   - Create a service class to handle the logic of fetching the weather data from the API provider.
+     - Example Service Class:
+       ```csharp
+       public class WeatherService
+       {
+           private readonly IHttpClientFactory _httpClientFactory;
+
+           public WeatherService(IHttpClientFactory httpClientFactory)
+           {
+               _httpClientFactory = httpClientFactory;
+           }
+
+           public async Task<WeatherResponse> GetCurrentWeatherAsync(string cityName)
+           {
+               // Implement logic to fetch weather data from the API
+               // Example:
+               var client = _httpClientFactory.CreateClient();
+               var response = await client.GetAsync($"https://api.weatherapi.com/v1/current.json?key=YOUR_API_KEY&q={cityName}");
+               if (response.IsSuccessStatusCode)
+               {
+                   var content = await response.Content.ReadAsStringAsync();
+                   // Deserialize the content to the WeatherResponse model
+                   // Example:
+                   // return JsonConvert.DeserializeObject<WeatherResponse>(content);
+               }
+               return new WeatherResponse(); // Placeholder, handle errors appropriately
+           }
+       }
+       ```
+
+8. **Controller Implementation**
+   - Implement the controller to handle the incoming requests and delegate the actual logic to the service layer.
+     - Example Controller:
+       ```csharp
+       [ApiController]
+       [Route("api/[controller]")]
+       public class WeatherController : ControllerBase
+       {
+           private readonly WeatherService _weatherService;
+
+           public WeatherController(WeatherService weatherService)
+           {
+               _weatherService = weatherService;
+           }
+
+           [HttpGet("current/{cityName}")]
+           public async Task<IActionResult> GetCurrentWeather(string cityName)
+           {
+               var weather = await _weatherService.GetCurrentWeatherAsync(cityName);
+               if (weather == null)
+               {
+                   return NotFound();
+               }
+               return Ok(weather);
+           }
+       }
+       ```
+
+9. **Error Handling**
+   - Implement appropriate error handling mechanisms to handle various error scenarios, such as API service unavailability, invalid city names, etc.
+
+10. **Testing**
+    - Write unit tests for the service layer to ensure the correct data is being fetched.
+    - Write integration tests to ensure the controller is working as expected.
+
+11. **Documentation**
+    - Document the API endpoint, including the request and response formats, using tools like Swagger or XML documentation.
+
+By following these requirements, you can create a robust REST endpoint for fetching the current weather of an asked city.
+
+---

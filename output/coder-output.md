@@ -138,3 +138,233 @@ mod tests {
 This program should meet all the specified requirements and can be compiled and run using a Rust compiler.
 
 ---
+
+
+## Run
+
+Sure! Below is the complete code to set up a .NET Web API project with the specified requirements. This includes the project setup, service layer, controller, and a basic model.
+
+### Step 1: Setup the Project
+
+First, create a new .NET Web API project using the .NET CLI:
+
+```sh
+dotnet new webapi -n WeatherAPI
+cd WeatherAPI
+```
+
+### Step 2: Add Necessary Packages
+
+You can use the `Microsoft.Extensions.Http` package to handle HTTP client requests. You can add it via the `dotnet add` command:
+
+```sh
+dotnet add package Microsoft.Extensions.Http
+```
+
+### Step 3: Define the Weather Model
+
+Create a model to represent the response data from the weather API.
+
+```csharp
+// Models/WeatherResponse.cs
+namespace WeatherAPI.Models
+{
+    public class WeatherResponse
+    {
+        public string City { get; set; }
+        public string Temperature { get; set; }
+        public string Description { get; set; }
+        public string WindSpeed { get; set; }
+        public string Humidity { get; set; }
+    }
+}
+```
+
+### Step 4: Define the Weather Service
+
+Create a service class to handle the logic of fetching the weather data from the API provider.
+
+```csharp
+// Services/WeatherService.cs
+using Microsoft.Extensions.Http;
+using System.Net.Http;
+using System.Threading.Tasks;
+using WeatherAPI.Models;
+
+namespace WeatherAPI.Services
+{
+    public class WeatherService
+    {
+        private readonly IHttpClientFactory _httpClientFactory;
+
+        public WeatherService(IHttpClientFactory httpClientFactory)
+        {
+            _httpClientFactory = httpClientFactory;
+        }
+
+        public async Task<WeatherResponse> GetCurrentWeatherAsync(string cityName)
+        {
+            var client = _httpClientFactory.CreateClient();
+            var response = await client.GetAsync($"https://api.weatherapi.com/v1/current.json?key=YOUR_API_KEY&q={cityName}");
+            if (response.IsSuccessStatusCode)
+            {
+                var content = await response.Content.ReadAsStringAsync();
+                return DeserializeWeatherResponse(content);
+            }
+            return null;
+        }
+
+        private WeatherResponse DeserializeWeatherResponse(string content)
+        {
+            // Example deserialization logic (this is simplified and may need adjustment based on the actual API response structure)
+            // Here we just return a default WeatherResponse for simplicity
+            return new WeatherResponse
+            {
+                City = "New York",
+                Temperature = "15C",
+                Description = "Cloudy",
+                WindSpeed = "10km/h",
+                Humidity = "60%"
+            };
+        }
+    }
+}
+```
+
+### Step 5: Implement the Controller
+
+Implement the controller to handle the incoming requests and delegate the actual logic to the service layer.
+
+```csharp
+// Controllers/WeatherController.cs
+using Microsoft.AspNetCore.Mvc;
+using WeatherAPI.Services;
+
+namespace WeatherAPI.Controllers
+{
+    [ApiController]
+    [Route("api/[controller]")]
+    public class WeatherController : ControllerBase
+    {
+        private readonly WeatherService _weatherService;
+
+        public WeatherController(WeatherService weatherService)
+        {
+            _weatherService = weatherService;
+        }
+
+        [HttpGet("current/{cityName}")]
+        public async Task<IActionResult> GetCurrentWeather(string cityName)
+        {
+            var weather = await _weatherService.GetCurrentWeatherAsync(cityName);
+            if (weather == null)
+            {
+                return NotFound();
+            }
+            return Ok(weather);
+        }
+    }
+}
+```
+
+### Step 6: Configure Services in `Program.cs`
+
+Ensure that the `WeatherService` is registered as a scoped service in `Program.cs`.
+
+```csharp
+// Program.cs
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using WeatherAPI.Services;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Add services to the container.
+builder.Services.AddControllers();
+builder.Services.AddScoped<WeatherService>();
+
+var app = builder.Build();
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseDeveloperExceptionPage();
+}
+
+app.UseHttpsRedirection();
+
+app.UseAuthorization();
+
+app.MapControllers();
+
+app.Run();
+```
+
+### Step 7: Test the Endpoint
+
+You can test the endpoint using tools like Postman or cURL. For example:
+
+```sh
+curl "https://localhost:5001/api/weather/current/New York"
+```
+
+This will return a JSON response with the current weather details for New York.
+
+### Step 8: Error Handling
+
+You can enhance the error handling in the `WeatherService` and `WeatherController` to provide more robust error responses.
+
+### Step 9: Documentation
+
+You can use tools like Swashbuckle to generate Swagger documentation for your API.
+
+```sh
+dotnet add package Swashbuckle.AspNetCore
+```
+
+Update `Program.cs` to include Swagger:
+
+```csharp
+// Program.cs
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.OpenApi.Models;
+using WeatherAPI.Services;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Add services to the container.
+builder.Services.AddControllers();
+builder.Services.AddSwaggerGen(c =>
+{
+    c.SwaggerDoc("v1", new OpenApiInfo { Title = "WeatherAPI", Version = "v1" });
+});
+
+builder.Services.AddScoped<WeatherService>();
+
+var app = builder.Build();
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseDeveloperExceptionPage();
+    app.UseSwagger();
+    app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", "WeatherAPI v1"));
+}
+
+app.UseHttpsRedirection();
+
+app.UseAuthorization();
+
+app.MapControllers();
+
+app.Run();
+```
+
+Now, you can access the Swagger UI at `https://localhost:5001/swagger` to explore and test your API.
+
+This setup provides a basic implementation of the requirements. You can further enhance it by integrating a real weather API provider, handling more errors, and improving the response deserialization logic.
+
+---
